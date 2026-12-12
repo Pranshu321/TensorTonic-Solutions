@@ -1,6 +1,15 @@
 #include <cuda_runtime.h>
 #include <float.h>
 
+
+__device__ void atomicMaxFloat(float* address, float val) {
+    int* address_as_int = (int*)address;
+    int old = *address_as_int, assumed;
+    while (val > __int_as_float(old)) {
+        assumed = old;
+        old = atomicCAS(address_as_int, assumed, __float_as_int(val));
+    }
+}
 __global__ void max_kernel(const float* input, float* result, int N) {
     // Write code here
     __shared__ float sdata[256];
@@ -21,7 +30,7 @@ __global__ void max_kernel(const float* input, float* result, int N) {
     }
 
    if (tid == 0) {
-        result[blockIdx.x] = sdata[0];
+        atomicMaxFloat(result, sdata[0]);
     }
 }
 
